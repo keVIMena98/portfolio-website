@@ -1,0 +1,6 @@
+node_modules
+.next
+.backup-old-site
+dist
+build
+package-lock.json
