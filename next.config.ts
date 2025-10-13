@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [],
   },
+  // Disable CSS minimization to bypass can iuse-lite version mismatch in Next.js internal dependencies
+  experimental: {
+    optimizeCss: false,
+  },
 }
 
 export default nextConfig
