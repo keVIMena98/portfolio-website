@@ -6,9 +6,19 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [],
   },
-  // Disable CSS minimization to bypass can iuse-lite version mismatch in Next.js internal dependencies
-  experimental: {
-    optimizeCss: false,
+  // Override webpack config to disable CSS minification
+  // This bypasses the caniuse-lite version mismatch in Next.js cssnano
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      // Find and disable CSS minimizer plugin
+      const minimizerIndex = config.optimization.minimizer?.findIndex(
+        (plugin: any) => plugin.constructor.name === 'CssMinimizerPlugin'
+      )
+      if (minimizerIndex !== undefined && minimizerIndex >= 0) {
+        config.optimization.minimizer.splice(minimizerIndex, 1)
+      }
+    }
+    return config
   },
 }
 
