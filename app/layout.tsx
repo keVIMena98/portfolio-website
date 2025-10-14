@@ -4,6 +4,7 @@ import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
+import { ScrollProgress } from '@/components/scroll-progress'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -12,9 +13,15 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://kevinramirez.dev'
+  ),
   title: {
     default: 'Kevin Ramirez - Software Engineer & Web Developer',
     template: '%s | Kevin Ramirez',
+  },
+  other: {
+    'dns-prefetch': 'https://fonts.googleapis.com',
   },
   description:
     'Portfolio of Kevin Ramirez - Full-Stack Software Engineer specializing in Web Development, Web3, and modern web technologies.',
@@ -69,6 +76,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <ScrollProgress />
           <Header />
           <main>{children}</main>
           <Footer />

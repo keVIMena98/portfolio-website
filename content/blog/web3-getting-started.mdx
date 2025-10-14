@@ -1,0 +1,524 @@
+---
+title: "Web3 Development: Getting Started with Ethereum and Hardhat"
+description: "A comprehensive guide to getting started with Web3 development. Learn how to set up your environment, write smart contracts, and deploy to Ethereum using Hardhat."
+publishedDate: "2025-10-10"
+author: "Kevin Ramirez"
+category: "Web3"
+tags: ["Web3", "Ethereum", "Solidity", "Smart Contracts", "Hardhat", "Blockchain"]
+coverImage: "/images/simlabs-cover.jpeg"
+coverImageAlt: "Web3 and Ethereum Development"
+featured: false
+---
+
+## Introduction
+
+Web3 represents the next evolution of the internet - a decentralized web built on blockchain technology. If you're a web developer looking to enter the Web3 space, this guide will help you get started with Ethereum development using modern tools and best practices.
+
+By the end of this tutorial, you'll know how to:
+- Set up a Web3 development environment
+- Write and test smart contracts with Solidity
+- Deploy contracts to Ethereum networks
+- Interact with contracts from a web application
+
+## What is Web3?
+
+**Web3** (or Web 3.0) is the term used to describe the next generation of the internet, characterized by:
+
+- **Decentralization**: No single entity controls the network
+- **Blockchain-based**: Data is stored on distributed ledgers
+- **Token economy**: Native digital assets and currencies
+- **User ownership**: Users own their data and digital assets
+- **Permissionless**: Anyone can participate without gatekeepers
+
+### Web1 vs Web2 vs Web3
+
+| Feature | Web1 (1990-2004) | Web2 (2004-Present) | Web3 (Emerging) |
+|---------|------------------|---------------------|-----------------|
+| **Content** | Static, read-only | Dynamic, interactive | Decentralized, user-owned |
+| **Control** | Website owners | Platform companies | Users & communities |
+| **Data** | Server-hosted | Centralized databases | Blockchain & distributed |
+| **Identity** | Anonymous | Platform accounts | Wallet-based |
+| **Monetization** | Banner ads | Platform fees | Token economics |
+
+## Prerequisites
+
+Before diving into Web3 development, you should have:
+
+- **JavaScript/TypeScript knowledge**: Most Web3 tools use JavaScript
+- **Node.js installed**: Version 16+ recommended
+- **Basic understanding of blockchain**: Helpful but not required
+- **Command line familiarity**: You'll use the terminal frequently
+
+## Setting Up Your Environment
+
+### 1. Install Node.js and npm
+
+First, ensure you have Node.js installed:
+
+```bash
+node --version  # Should be 16+
+npm --version
+```
+
+### 2. Install Hardhat
+
+**Hardhat** is the most popular development environment for Ethereum. It allows you to compile, test, and deploy smart contracts.
+
+```bash
+mkdir my-web3-project
+cd my-web3-project
+npm init -y
+npm install --save-dev hardhat
+```
+
+### 3. Initialize Hardhat Project
+
+```bash
+npx hardhat init
+```
+
+Choose "Create a TypeScript project" when prompted. This will create:
+
+```
+my-web3-project/
+├── contracts/          # Your smart contracts
+├── scripts/           # Deployment scripts
+├── test/             # Contract tests
+├── hardhat.config.ts # Hardhat configuration
+└── package.json
+```
+
+### 4. Install Additional Dependencies
+
+```bash
+npm install --save-dev @nomicfoundation/hardhat-toolbox
+npm install --save-dev @nomicfoundation/hardhat-ethers
+npm install ethers
+```
+
+## Your First Smart Contract
+
+Let's write a simple smart contract in **Solidity** - Ethereum's programming language.
+
+### Understanding Solidity Basics
+
+Create a file `contracts/SimpleStorage.sol`:
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.19;
+
+contract SimpleStorage {
+    // State variable to store a number
+    uint256 private favoriteNumber;
+
+    // Event emitted when number changes
+    event NumberChanged(uint256 newNumber, address changedBy);
+
+    // Mapping to store favorite numbers for different addresses
+    mapping(address => uint256) public addressToFavoriteNumber;
+
+    // Function to store a number
+    function store(uint256 _favoriteNumber) public {
+        favoriteNumber = _favoriteNumber;
+        addressToFavoriteNumber[msg.sender] = _favoriteNumber;
+        emit NumberChanged(_favoriteNumber, msg.sender);
+    }
+
+    // Function to retrieve the stored number
+    function retrieve() public view returns (uint256) {
+        return favoriteNumber;
+    }
+
+    // Function to get a specific address's favorite number
+    function getFavoriteNumber(address _address) public view returns (uint256) {
+        return addressToFavoriteNumber[_address];
+    }
+}
+```
+
+### Key Solidity Concepts
+
+**1. State Variables**: Stored permanently on the blockchain
+```solidity
+uint256 private favoriteNumber;
+```
+
+**2. Functions**: Can be `public`, `private`, `internal`, or `external`
+```solidity
+function store(uint256 _favoriteNumber) public { }
+```
+
+**3. View Functions**: Read-only, don't modify state
+```solidity
+function retrieve() public view returns (uint256) { }
+```
+
+**4. Events**: Used to log information on the blockchain
+```solidity
+event NumberChanged(uint256 newNumber, address changedBy);
+emit NumberChanged(_favoriteNumber, msg.sender);
+```
+
+**5. Mappings**: Key-value stores
+```solidity
+mapping(address => uint256) public addressToFavoriteNumber;
+```
+
+## Compiling Your Contract
+
+Compile your smart contract:
+
+```bash
+npx hardhat compile
+```
+
+This generates:
+- Contract artifacts in `artifacts/`
+- TypeScript types in `typechain-types/`
+
+## Writing Tests
+
+Testing is crucial in Web3 - you can't easily fix bugs after deployment!
+
+Create `test/SimpleStorage.test.ts`:
+
+```typescript
+import { expect } from "chai";
+import { ethers } from "hardhat";
+
+describe("SimpleStorage", function () {
+  it("Should store and retrieve a value", async function () {
+    // Deploy the contract
+    const SimpleStorage = await ethers.getContractFactory("SimpleStorage");
+    const simpleStorage = await SimpleStorage.deploy();
+    await simpleStorage.waitForDeployment();
+
+    // Store a value
+    const tx = await simpleStorage.store(42);
+    await tx.wait();
+
+    // Retrieve and verify
+    expect(await simpleStorage.retrieve()).to.equal(42);
+  });
+
+  it("Should store different numbers for different addresses", async function () {
+    const SimpleStorage = await ethers.getContractFactory("SimpleStorage");
+    const simpleStorage = await SimpleStorage.deploy();
+    await simpleStorage.waitForDeployment();
+
+    // Get signers (test accounts)
+    const [owner, addr1, addr2] = await ethers.getSigners();
+
+    // Each address stores their own number
+    await simpleStorage.connect(owner).store(1);
+    await simpleStorage.connect(addr1).store(2);
+    await simpleStorage.connect(addr2).store(3);
+
+    // Verify each address's number
+    expect(await simpleStorage.getFavoriteNumber(owner.address)).to.equal(1);
+    expect(await simpleStorage.getFavoriteNumber(addr1.address)).to.equal(2);
+    expect(await simpleStorage.getFavoriteNumber(addr2.address)).to.equal(3);
+  });
+
+  it("Should emit NumberChanged event", async function () {
+    const SimpleStorage = await ethers.getContractFactory("SimpleStorage");
+    const simpleStorage = await SimpleStorage.deploy();
+    await simpleStorage.waitForDeployment();
+
+    const [owner] = await ethers.getSigners();
+
+    // Check if event is emitted
+    await expect(simpleStorage.store(100))
+      .to.emit(simpleStorage, "NumberChanged")
+      .withArgs(100, owner.address);
+  });
+});
+```
+
+Run your tests:
+
+```bash
+npx hardhat test
+```
+
+## Deploying to a Test Network
+
+### 1. Get Test ETH
+
+You'll need test Ether (fake ETH) for gas fees. Get some from:
+- **Sepolia Faucet**: https://sepoliafaucet.com
+- **Goerli Faucet**: https://goerlifaucet.com
+
+### 2. Set Up MetaMask
+
+Install [MetaMask](https://metamask.io) and:
+1. Create a wallet
+2. Save your seed phrase securely
+3. Switch to Sepolia test network
+4. Get your private key (Settings → Security & Privacy → Reveal Private Key)
+
+### 3. Configure Hardhat
+
+Create a `.env` file:
+
+```bash
+SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_API_KEY
+PRIVATE_KEY=your_private_key_here
+ETHERSCAN_API_KEY=your_etherscan_api_key
+```
+
+**Never commit your `.env` file!** Add it to `.gitignore`.
+
+Update `hardhat.config.ts`:
+
+```typescript
+import { HardhatUserConfig } from "hardhat/config";
+import "@nomicfoundation/hardhat-toolbox";
+import * as dotenv from "dotenv";
+
+dotenv.config();
+
+const config: HardhatUserConfig = {
+  solidity: "0.8.19",
+  networks: {
+    sepolia: {
+      url: process.env.SEPOLIA_RPC_URL || "",
+      accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
+    },
+  },
+  etherscan: {
+    apiKey: process.env.ETHERSCAN_API_KEY,
+  },
+};
+
+export default config;
+```
+
+### 4. Create Deployment Script
+
+Create `scripts/deploy.ts`:
+
+```typescript
+import { ethers } from "hardhat";
+
+async function main() {
+  console.log("Deploying SimpleStorage contract...");
+
+  const SimpleStorage = await ethers.getContractFactory("SimpleStorage");
+  const simpleStorage = await SimpleStorage.deploy();
+
+  await simpleStorage.waitForDeployment();
+
+  const address = await simpleStorage.getAddress();
+  console.log(`SimpleStorage deployed to: ${address}`);
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+```
+
+### 5. Deploy!
+
+```bash
+npx hardhat run scripts/deploy.ts --network sepolia
+```
+
+Your contract is now live on the Ethereum Sepolia testnet!
+
+## Interacting with Your Contract
+
+### From Hardhat Console
+
+```bash
+npx hardhat console --network sepolia
+```
+
+```javascript
+const SimpleStorage = await ethers.getContractFactory("SimpleStorage");
+const contract = SimpleStorage.attach("YOUR_CONTRACT_ADDRESS");
+
+// Store a value
+await contract.store(42);
+
+// Retrieve the value
+const value = await contract.retrieve();
+console.log(value.toString()); // "42"
+```
+
+### From a Web App
+
+Install ethers.js in your frontend:
+
+```bash
+npm install ethers
+```
+
+Connect to your contract:
+
+```typescript
+import { ethers } from 'ethers';
+
+// Connect to MetaMask
+const provider = new ethers.BrowserProvider(window.ethereum);
+await provider.send("eth_requestAccounts", []);
+const signer = await provider.getSigner();
+
+// Contract details
+const contractAddress = "YOUR_CONTRACT_ADDRESS";
+const abi = [/* Your contract ABI */];
+
+// Create contract instance
+const contract = new ethers.Contract(contractAddress, abi, signer);
+
+// Call contract functions
+const tx = await contract.store(42);
+await tx.wait();
+
+const value = await contract.retrieve();
+console.log(value.toString());
+```
+
+## Best Practices
+
+### Security
+
+1. **Audit your contracts**: Use tools like Slither or MythX
+2. **Use OpenZeppelin**: Battle-tested contract libraries
+3. **Follow CEI pattern**: Checks-Effects-Interactions
+4. **Add reentrancy guards**: Prevent reentrancy attacks
+5. **Test extensively**: Aim for 100% code coverage
+
+### Gas Optimization
+
+```solidity
+// ❌ Bad: Reads from storage multiple times
+function badFunction() public {
+    uint256 value = expensiveStorageVar;
+    doSomething(expensiveStorageVar);
+    doSomethingElse(expensiveStorageVar);
+}
+
+// ✅ Good: Cache in memory
+function goodFunction() public {
+    uint256 value = expensiveStorageVar;
+    doSomething(value);
+    doSomethingElse(value);
+}
+```
+
+### Error Handling
+
+```solidity
+// Use custom errors (gas efficient)
+error InsufficientBalance(uint256 requested, uint256 available);
+
+function withdraw(uint256 amount) public {
+    if (amount > balance[msg.sender]) {
+        revert InsufficientBalance(amount, balance[msg.sender]);
+    }
+    // ... withdrawal logic
+}
+```
+
+## Common Pitfalls
+
+### 1. Reentrancy Attacks
+
+```solidity
+// ❌ Vulnerable
+function withdraw() public {
+    uint256 amount = balances[msg.sender];
+    (bool success,) = msg.sender.call{value: amount}("");
+    require(success);
+    balances[msg.sender] = 0; // State change after external call!
+}
+
+// ✅ Safe (CEI pattern)
+function withdraw() public {
+    uint256 amount = balances[msg.sender];
+    balances[msg.sender] = 0; // State change first
+    (bool success,) = msg.sender.call{value: amount}("");
+    require(success);
+}
+```
+
+### 2. Integer Overflow/Underflow
+
+Use Solidity 0.8+ which has built-in overflow checks, or use SafeMath for older versions.
+
+### 3. Access Control
+
+```solidity
+// Add proper access control
+address public owner;
+
+constructor() {
+    owner = msg.sender;
+}
+
+modifier onlyOwner() {
+    require(msg.sender == owner, "Not the owner");
+    _;
+}
+
+function sensitiveFunction() public onlyOwner {
+    // Only owner can call this
+}
+```
+
+## Next Steps
+
+Now that you understand the basics, here's how to continue your Web3 journey:
+
+### Learn More Solidity
+- [Solidity Documentation](https://docs.soliditylang.org)
+- [Solidity by Example](https://solidity-by-example.org)
+- [CryptoZombies](https://cryptozombies.io) - Interactive tutorial
+
+### Explore Advanced Topics
+- **DeFi**: Uniswap, Aave, Compound protocols
+- **NFTs**: ERC-721, ERC-1155 standards
+- **DAOs**: Decentralized governance
+- **Layer 2**: Scaling solutions (Polygon, Arbitrum, Optimism)
+
+### Build Projects
+- Create an NFT collection
+- Build a decentralized exchange (DEX)
+- Develop a DAO voting system
+- Create a DeFi lending protocol
+
+### Stay Updated
+- Follow [Ethereum.org](https://ethereum.org)
+- Join [Developer DAO](https://www.developerdao.com)
+- Read [Week in Ethereum News](https://weekinethereumnews.com)
+
+## Conclusion
+
+Web3 development is an exciting frontier with endless possibilities. While the learning curve can be steep, the fundamentals are similar to traditional web development - you're just adding blockchain as a backend.
+
+Key takeaways:
+- **Start small**: Begin with simple contracts
+- **Test thoroughly**: Bugs are expensive in Web3
+- **Learn continuously**: The space evolves rapidly
+- **Join communities**: Discord, Twitter, Dev forums
+- **Build in public**: Share your learning journey
+
+Remember: Every expert was once a beginner. Take your time, experiment, and don't be afraid to ask questions in the community.
+
+Ready to build the decentralized future? Let's go! 🚀
+
+---
+
+**Questions or want to discuss Web3 development?** Feel free to [reach out](/contact) - I'm always happy to help fellow developers entering the Web3 space!
+
+## Additional Resources
+
+- [Hardhat Documentation](https://hardhat.org/docs)
+- [Ethers.js Documentation](https://docs.ethers.org)
+- [OpenZeppelin Contracts](https://www.openzeppelin.com/contracts)
+- [Ethereum Stack Exchange](https://ethereum.stackexchange.com)

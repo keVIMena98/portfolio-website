@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
+import { AnimateOnScroll } from '@/components/animate-on-scroll'
+import { AnimatedBadge } from '@/components/animated-badge'
 
 export const metadata: Metadata = {
   title: 'About',
@@ -58,9 +60,11 @@ export default function AboutPage() {
       {/* Skills Section */}
       <section className="border-t-2 border-black py-16 dark:border-gray-500 dark:bg-gray-800 lg:py-24">
         <div className="container mx-auto px-4">
-          <h2 className="mb-12 text-center text-4xl font-bold dark:text-gray-300 lg:text-5xl">
-            Skills & Technologies
-          </h2>
+          <AnimateOnScroll>
+            <h2 className="mb-12 text-center text-4xl font-bold dark:text-gray-300 lg:text-5xl">
+              Skills & Technologies
+            </h2>
+          </AnimateOnScroll>
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {[
               {
@@ -107,25 +111,28 @@ export default function AboutPage() {
                   'Self-Learning',
                 ],
               },
-            ].map(({ category, skills }) => (
-              <div
+            ].map(({ category, skills }, categoryIndex) => (
+              <AnimateOnScroll
                 key={category}
-                className="rounded-lg border-2 border-black bg-white p-6 dark:border-gray-500 dark:bg-gray-900"
+                delay={categoryIndex * 0.1}
+                direction="up"
               >
-                <h3 className="mb-4 text-2xl font-bold text-yellow-500 dark:text-purple-400">
-                  {category}
-                </h3>
-                <ul className="space-y-2">
-                  {skills.map(skill => (
-                    <li
-                      key={skill}
-                      className="text-gray-700 dark:text-gray-400"
-                    >
-                      • {skill}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                <div className="rounded-lg border-2 border-black bg-white p-6 dark:border-gray-500 dark:bg-gray-900">
+                  <h3 className="mb-4 text-2xl font-bold text-yellow-500 dark:text-purple-400">
+                    {category}
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {skills.map((skill, skillIndex) => (
+                      <AnimatedBadge
+                        key={skill}
+                        delay={categoryIndex * 0.1 + skillIndex * 0.05}
+                      >
+                        {skill}
+                      </AnimatedBadge>
+                    ))}
+                  </div>
+                </div>
+              </AnimateOnScroll>
             ))}
           </div>
         </div>
